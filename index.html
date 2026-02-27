@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guess the Imposter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap');
+  :root{--bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c28;--border:#2a2a3d;--accent:#ff3c6e;--accent2:#00e5ff;--text:#e8e8f0;--muted:#6b6b8a;--warn:#ffb700;--innocent:#00e5ff;--imposter:#ff3c6e;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(2rem,8vw,4rem);letter-spacing:.05em;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+  .screen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:1.5rem;}
+  .screen.active{display:flex;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;width:100%;max-width:460px;}
+  .card h2{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:.05em;margin-bottom:1.2rem;color:var(--accent2);}
+  input,select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.7rem 1rem;color:var(--text);font-family:'Space Mono',monospace;font-size:.85rem;margin-bottom:.8rem;outline:none;transition:border-color .2s;}
+  input:focus,select:focus{border-color:var(--accent2);}input::placeholder{color:var(--muted);}
+  button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:.8rem 1.2rem;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.08em;cursor:pointer;transition:filter .15s;width:100%;margin-bottom:.5rem;}
+  button:hover{filter:brightness(1.15);}
+  button.sec{background:var(--surface2);border:1px solid var(--border);color:var(--text);}
+  button.cyan{background:var(--accent2);color:var(--bg);}
+  button.warn-btn{background:var(--warn);color:var(--bg);}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  label{font-size:.7rem;color:var(--muted);display:block;margin-bottom:.3rem;letter-spacing:.08em;}
+  .divider{text-align:center;color:var(--muted);font-size:.75rem;margin:.8rem 0;position:relative;}
+  .divider::before,.divider::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border);}
+  .divider::before{left:0;}.divider::after{right:0;}
+  .room-code{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:.2em;color:var(--accent2);text-align:center;background:var(--surface2);border:2px dashed var(--border);border-radius:8px;padding:.8rem;margin-bottom:1rem;cursor:pointer;}
+  .room-code small{display:block;font-size:.55rem;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:.05em;}
+  .player-item{display:flex;align-items:center;gap:.6rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.5rem .8rem;margin-bottom:.4rem;}
+  .av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;flex-shrink:0;}
+  #game-screen{padding:1rem;justify-content:flex-start;align-items:center;}
+  .g-header{width:100%;max-width:860px;display:flex;align-items:center;justify-content:space-between;padding:.8rem 0;margin-bottom:.8rem;border-bottom:1px solid var(--border);}
+  .badge{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.1em;padding:.25rem .8rem;border-radius:20px;background:var(--accent);color:#fff;}
+  .badge.d{background:var(--accent2);color:var(--bg);}.badge.v{background:var(--warn);color:var(--bg);}
+  .g-layout{width:100%;max-width:860px;display:grid;grid-template-columns:1fr 260px;gap:.8rem;}
+  @media(max-width:600px){.g-layout{grid-template-columns:1fr;}}
+  .word-box{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:1.5rem;text-align:center;margin-bottom:.8rem;}
+  .wbig{font-family:'Bebas Neue',sans-serif;font-size:clamp(1.8rem,5vw,3rem);line-height:1;margin:.4rem 0;}
+  .wbig.inn{color:var(--innocent);}.wbig.imp{color:var(--imposter);}
+  .hint-box{background:var(--surface2);border:1px solid var(--accent);border-radius:8px;padding:.8rem;margin-top:.8rem;font-size:.82rem;color:var(--accent);}
+  .hint-box strong{display:block;font-size:.65rem;letter-spacing:.1em;color:var(--muted);margin-bottom:.3rem;}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:.8rem;}
+  .panel h3{font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--muted);letter-spacing:.1em;margin-bottom:.6rem;}
+  .gp{display:flex;align-items:center;gap:.5rem;padding:.4rem .6rem;border-radius:8px;background:var(--surface2);margin-bottom:.3rem;}
+  .gp.elim{opacity:.35;text-decoration:line-through;}
+  .vc{margin-left:auto;font-size:.65rem;background:var(--accent);color:#fff;border-radius:10px;padding:.1rem .4rem;font-family:'Bebas Neue';}
+  .vbtn{font-size:.65rem;padding:.2rem .5rem;width:auto;margin:0;margin-left:auto;background:var(--warn);color:var(--bg);}
+  .chat-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;height:420px;}
+  .chat-hdr{padding:.6rem .8rem;border-bottom:1px solid var(--border);font-size:.7rem;color:var(--muted);letter-spacing:.1em;}
+  .chat-msgs{flex:1;overflow-y:auto;padding:.8rem;display:flex;flex-direction:column;gap:.4rem;}
+  .chat-msgs::-webkit-scrollbar{width:3px;}.chat-msgs::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .msg{font-size:.75rem;line-height:1.5;background:var(--surface2);border-radius:6px;padding:.35rem .6rem;}
+  .msg.sys{color:var(--muted);background:transparent;font-style:italic;font-size:.7rem;}
+  .msg .mn{font-weight:700;margin-right:.3rem;}
+  .chat-in{display:flex;gap:.4rem;padding:.6rem;border-top:1px solid var(--border);}
+  .chat-in input{margin:0;padding:.45rem .6rem;font-size:.78rem;}
+  .chat-in button{width:auto;padding:.45rem .8rem;margin:0;font-size:.8rem;background:var(--accent2);color:var(--bg);}
+  .toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.6rem 1.2rem;font-size:.82rem;z-index:9999;max-width:90vw;text-align:center;}
+  .row{display:flex;gap:.6rem;}.row>*{flex:1;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:.4rem;}
+  .dot.ok{background:#00c853;}.dot.w{background:var(--warn);animation:pu 1s infinite;}
+  @keyframes pu{0%,100%{opacity:1;}50%{opacity:.3;}}
+  select option{background:var(--surface2);}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="screen active" id="s-home">
+  <div style="text-align:center;margin-bottom:1.5rem;">
+    <h1>GUESS THE<br>IMPOSTER</h1>
+    <p style="color:var(--muted);font-size:.78rem;margin-top:.4rem;">One of you doesn't know the word.</p>
+  </div>
+  <div class="card">
+    <h2>PLAY</h2>
+    <label>YOUR NICKNAME</label>
+    <input id="nick" placeholder="Nickname..." maxlength="16">
+    <button class="cyan" onclick="createRoom()">⚡ Create Room</button>
+    <div class="divider">or join</div>
+    <label>ROOM CODE</label>
+    <input id="jcode" placeholder="Room code..." maxlength="6" style="text-transform:uppercase;letter-spacing:.15em;" oninput="this.value=this.value.toUpperCase()">
+    <button class="sec" onclick="joinRoom()">→ Join Room</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div class="screen" id="s-lobby">
+  <div class="card" style="max-width:500px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h2>LOBBY</h2>
+      <span id="conn-s"><span class="dot w"></span><span style="font-size:.7rem;color:var(--muted);">Connecting…</span></span>
+    </div>
+    <div class="room-code" onclick="copyCode()">
+      <span id="rc"></span>
+      <small>TAP TO COPY ROOM CODE</small>
+    </div>
+    <div id="hopts" style="display:none;">
+      <div class="row">
+        <div><label>IMPOSTERS</label>
+          <select id="oimp"><option value="1">1 Imposter</option><option value="2">2 Imposters</option><option value="3">3 Imposters</option></select>
+        </div>
+        <div><label>CATEGORY</label>
+          <select id="ocat">
+            <option value="random">🎲 Random</option><option value="food">🍕 Food</option>
+            <option value="animals">🐾 Animals</option><option value="sports">⚽ Sports</option>
+            <option value="movies">🎬 Movies</option><option value="places">🌍 Places</option>
+            <option value="objects">📦 Objects</option><option value="professions">💼 Professions</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="llist"></div>
+    <button class="cyan" id="sbtn" style="display:none;margin-top:.5rem;" onclick="startGame()">▶ START GAME</button>
+    <button class="sec" onclick="leaveRoom()">← Leave</button>
+    <p style="font-size:.65rem;color:var(--muted);margin-top:.8rem;text-align:center;">Share the room code • Min 3 players</p>
+  </div>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="game-screen">
+  <div class="g-header">
+    <h1 style="font-size:1.4rem;">GUESS THE IMPOSTER</h1>
+    <span class="badge d" id="pbadge">DISCUSSING</span>
+  </div>
+  <div class="g-layout">
+    <div>
+      <div class="word-box" id="wbox">
+        <div style="font-size:.65rem;color:var(--muted);letter-spacing:.15em;">YOUR ROLE</div>
+        <div class="wbig inn" id="wel">---</div>
+        <div style="font-size:.72rem;color:var(--muted);" id="catel"></div>
+        <div class="hint-box" id="hbox" style="display:none;"><strong>🔍 YOUR HINT (only you see this)</strong><span id="hel"></span></div>
+        <p style="font-size:.68rem;color:var(--muted);margin-top:.8rem;">Talk with others. Give clues without revealing the word!</p>
+        <button class="warn-btn" id="hvbtn" style="display:none;margin-top:.8rem;" onclick="startVoting()">🗳 Start Voting</button>
+      </div>
+      <div class="panel" id="vpanel" style="display:none;">
+        <h3>🗳 VOTE — WHO IS THE IMPOSTER?</h3>
+        <div id="vlist"></div>
+        <button class="sec" style="font-size:.8rem;margin-top:.4rem;" onclick="doVote('skip')">Skip</button>
+        <p style="font-size:.68rem;color:var(--muted);margin-top:.4rem;" id="vtxt"></p>
+      </div>
+      <div class="panel" id="rpanel" style="display:none;">
+        <h3>⚖️ RESULTS</h3>
+        <div id="rcontent"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <h3>👥 PLAYERS</h3>
+        <div id="gplist"></div>
+      </div>
+      <div class="chat-panel">
+        <div class="chat-hdr">💬 CHAT</div>
+        <div class="chat-msgs" id="cmsgs"></div>
+        <div class="chat-in">
+          <input id="cin" placeholder="Message..." maxlength="120" onkeydown="if(event.key==='Enter')sendChat()">
+          <button onclick="sendChat()">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// WORD BANK
+// ============================================================
+const WB = {
+  food:{w:['Pizza','Sushi','Burger','Tacos','Ramen','Croissant','Paella','Biryani','Pho','Lasagna'],h:['Italian dish with toppings','Japanese raw fish rolls','American sandwich','Mexican street food','Japanese noodle soup','French pastry','Spanish rice dish','South Asian rice dish','Vietnamese soup','Italian pasta bake']},
+  animals:{w:['Elephant','Platypus','Axolotl','Narwhal','Pangolin','Manta Ray','Snow Leopard','Capybara','Ocelot','Shoebill'],h:['Largest land animal','Egg-laying mammal','Mexican salamander','Unicorn of the sea','Scaly mammal','Flat ocean creature','Mountain big cat','Large rodent','Spotted wild cat','Large African bird']},
+  sports:{w:['Curling','Polo','Fencing','Squash','Lacrosse','Bobsled','Sumo','Archery','Dressage','Hurling'],h:['Ice sliding stones','Horse and mallet','Sword dueling','Racket small room','Stick and rubber ball','Icy speed sled','Japanese wrestling','Bow and arrows','Horse ballet','Irish stick and ball']},
+  movies:{w:['Inception','Titanic','Avatar','Parasite','Dune','Matrix','Interstellar','Casablanca','Psycho','Gladiator'],h:['Dreams within dreams','Sinking ship romance','Blue alien planet','Korean class thriller','Desert planet sci-fi','Red or blue pill','Wormhole space epic','1940s Moroccan drama','Shower scene horror','Roman arena action']},
+  places:{w:['Antarctica','Machu Picchu','Chernobyl','Angkor Wat','Petra','Sahara','Maldives','Patagonia','Cappadocia','Kyoto'],h:['Coldest continent','Inca mountain ruins','Nuclear disaster zone','Cambodian temple city','Jordan red rock city','Worlds largest desert','Island paradise','South American wild','Turkish cave landscape','Old Japanese capital']},
+  objects:{w:['Compass','Sundial','Periscope','Abacus','Sextant','Astrolabe','Guillotine','Telescope','Metronome','Theremin'],h:['Direction finding tool','Time by shadow','Submarine viewer','Ancient calculator','Navigation star tool','Celestial measurer','French execution device','Sky viewing device','Music timing tool','Air-played instrument']},
+  professions:{w:['Sommelier','Taxidermist','Locksmith','Cooper','Fletcher','Farrier','Milliner','Cartographer','Scribe','Luthier'],h:['Wine expert','Animal stuffer','Key and lock expert','Barrel maker','Arrow maker','Horse shoe smith','Hat maker','Map drawer','Manual writer','Instrument maker']}
+};
+const CATS = Object.keys(WB);
+const COLORS = ['#ff3c6e','#00e5ff','#ffb700','#00e676','#e040fb','#ff6d00','#64ffda','#ff4081','#69f0ae','#40c4ff'];
+
+// ============================================================
+// STATE
+// ============================================================
+let myId = 'u' + Date.now().toString(36) + Math.random().toString(36).substr(2,4);
+let myNick = '';
+let isHost = false;
+let roomCode = '';
+let ws = null;
+let players = {}; // id -> player obj
+let game = {}; // game state
+let myVoted = false;
+let opts = { imposters:1, category:'random' };
+
+// We use a free public WebSocket relay: wss://socketsbay.com/wss/v2/1/demo/
+// Each room = its own channel based on room code
+// Messages are JSON strings broadcast to all in channel
+
+const WS_URL = code => `wss://socketsbay.com/wss/v2/1/${code}/`;
+
+// ============================================================
+// CONNECT
+// ============================================================
+function connect(code, onOpen) {
+  if (ws) { ws.close(); ws = null; }
+  ws = new WebSocket(WS_URL(code));
+  ws.onopen = () => { setConn(true); if(onOpen) onOpen(); };
+  ws.onmessage = e => { try { handleMsg(JSON.parse(e.data)); } catch(err){} };
+  ws.onclose = () => { setConn(false); };
+  ws.onerror = () => { setConn(false); toast('Connection error. Try again.'); };
+}
+
+function send(data) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(data));
+}
+
+function broadcast(data) { send(data); }
+
+function setConn(ok) {
+  document.getElementById('conn-s').innerHTML = `<span class="dot ${ok?'ok':'w'}"></span><span style="font-size:.7rem;color:var(--muted);">${ok?'Connected':'Disconnected'}</span>`;
+}
+
+// ============================================================
+// MESSAGE HANDLER
+// ============================================================
+function handleMsg(d) {
+  // Ignore own messages echoed back by checking source
+  if (d.from === myId) return;
+
+  switch(d.type) {
+    case 'hello': {
+      // Someone joined — if host, send them full state
+      if (isHost) {
+        send({ type:'state_sync', to:d.from, players, game, opts, phase: game.phase||'lobby', from:myId });
+      }
+      // Add them to players list if not exists
+      if (d.player && !players[d.player.id]) {
+        players[d.player.id] = d.player;
+        renderLobbyPlayers();
+        addSysChat(`${d.player.nickname} joined the room!`);
+      }
+      break;
+    }
+    case 'state_sync': {
+      if (d.to !== myId) break;
+      players = d.players || {};
+      game = d.game || {};
+      opts = d.opts || opts;
+      renderLobbyPlayers();
+      if (game.phase === 'playing') { enterGame(); }
+      else if (game.phase === 'voting') { enterVoting(); }
+      else if (game.phase === 'results') { enterResults(); }
+      break;
+    }
+    case 'player_update': {
+      players = d.players;
+      renderLobbyPlayers();
+      if (getScreen() === 'game-screen') renderGamePlayers();
+      break;
+    }
+    case 'opts_update': {
+      opts = d.opts;
+      break;
+    }
+    case 'game_start': {
+      game = d.game;
+      players = d.players || players;
+      const myRole = d.roles[myId];
+      game.myRole = myRole.role;
+      game.myWord = myRole.word;
+      game.myHint = myRole.hint;
+      myVoted = false;
+      enterGame();
+      break;
+    }
+    case 'chat': {
+      appendChat(d);
+      break;
+    }
+    case 'vote_cast': {
+      if (!game.votes) game.votes = {};
+      game.votes[d.voter] = d.target;
+      renderVoteList();
+      renderGamePlayers();
+      if (isHost) checkAllVoted();
+      break;
+    }
+    case 'start_voting': {
+      game.phase = 'voting';
+      game.votes = {};
+      enterVoting();
+      addSysChat('Voting has started! Choose who you think is the impostor.');
+      break;
+    }
+    case 'results': {
+      game = { ...game, ...d.result };
+      game.phase = 'results';
+      // Update eliminated
+      if (d.result.elimId && players[d.result.elimId]) {
+        players[d.result.elimId].eliminated = true;
+      }
+      enterResults();
+      break;
+    }
+    case 'bye': {
+      if (players[d.from]) {
+        addSysChat(`${players[d.from].nickname} left.`);
+        delete players[d.from];
+        renderLobbyPlayers();
+        if (getScreen() === 'game-screen') renderGamePlayers();
+      }
+      break;
+    }
+  }
+}
+
+// ============================================================
+// CREATE / JOIN
+// ============================================================
+function createRoom() {
+  const nick = document.getElementById('nick').value.trim();
+  if (!nick) return toast('Enter a nickname!');
+  myNick = nick; isHost = true;
+  roomCode = genCode();
+  const me = { id:myId, nickname:nick, color:COLORS[0], eliminated:false, isHost:true };
+  players = { [myId]: me };
+  opts = { imposters:1, category:'random' };
+  game = { phase:'lobby' };
+
+  connect(roomCode, () => {
+    showLobby();
+  });
+}
+
+function joinRoom() {
+  const nick = document.getElementById('nick').value.trim();
+  const code = document.getElementById('jcode').value.trim().toUpperCase();
+  if (!nick) return toast('Enter a nickname!');
+  if (!code) return toast('Enter a room code!');
+  myNick = nick; isHost = false; roomCode = code;
+
+  connect(roomCode, () => {
+    // Announce ourselves
+    const colorIdx = Object.keys(players).length % COLORS.length;
+    const me = { id:myId, nickname:nick, color:COLORS[colorIdx], eliminated:false, isHost:false };
+    players[myId] = me;
+    send({ type:'hello', from:myId, player:me });
+    showLobby();
+    toast('Waiting for host to sync…');
+  });
+}
+
+// ============================================================
+// LOBBY
+// ============================================================
+function showLobby() {
+  setScreen('s-lobby');
+  document.getElementById('rc').textContent = roomCode;
+  document.getElementById('hopts').style.display = isHost ? 'block' : 'none';
+  document.getElementById('sbtn').style.display = isHost ? 'block' : 'none';
+  renderLobbyPlayers();
+
+  if (isHost) {
+    document.getElementById('oimp').onchange = () => {
+      opts.imposters = parseInt(document.getElementById('oimp').value);
+      send({ type:'opts_update', opts, from:myId });
+    };
+    document.getElementById('ocat').onchange = () => {
+      opts.category = document.getElementById('ocat').value;
+      send({ type:'opts_update', opts, from:myId });
+    };
+  }
+}
+
+function renderLobbyPlayers() {
+ 
